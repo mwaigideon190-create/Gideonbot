@@ -6,7 +6,7 @@ namespace GoldBot
     [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
     public class GoldBot : Robot
     {
-        [Parameter("Risk %", DefaultValue = 1, MinValue = 0.1, MaxValue = 90)]
+        [Parameter("Risk %", DefaultValue = 34, MinValue = 0.1, MaxValue = 90)]
         public double RiskPercent { get; set; }
 
         [Parameter("Demo only", DefaultValue = true)]
