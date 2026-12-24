@@ -38,6 +38,14 @@ namespace GoldBot
                      && _fast.Result.Last(2) >= _slow.Result.Last(2);
 
             if (!up && !down) return;
+            var eat = Server.Time.AddHours(3).TimeOfDay; // East Africa Time
+
+            bool news = eat >= new System.TimeSpan(15, 30, 0)
+                      && eat <  new System.TimeSpan(18, 0, 0);
+            bool night = eat >= new System.TimeSpan(23, 0, 0)
+                       || eat <  new System.TimeSpan(2, 0, 0);
+
+            if (news || night) return;
             if (Positions.Find(Label, SymbolName) != null) return;
 
             double slPips = _atr.Result.Last(1) * 1.5 / Symbol.PipSize;
