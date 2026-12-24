@@ -6,8 +6,14 @@ namespace GoldBot
     [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
     public class GoldBot : Robot
     {
-        [Parameter("Risk %", DefaultValue = 34, MinValue = 0.1, MaxValue = 90)]
-        public double RiskPercent { get; set; }
+        [Parameter("Risk % 03:00-06:00", DefaultValue = 3, MinValue = 0.1, MaxValue = 90)]
+        public double EarlyRisk { get; set; }
+
+        [Parameter("Risk % 06:00-14:30", DefaultValue = 1, MinValue = 0.1, MaxValue = 90)]
+        public double DayRisk { get; set; }
+
+        [Parameter("Risk % 18:00-22:30", DefaultValue = 2, MinValue = 0.1, MaxValue = 90)]
+        public double EveningRisk { get; set; }
 
         [Parameter("Demo only", DefaultValue = true)]
         public bool DemoOnly { get; set; }
@@ -30,6 +36,16 @@ namespace GoldBot
             _atr = Indicators.AverageTrueRange(14, MovingAverageType.Exponential);
         }
 
+        // Risk for the current East Africa time. 0 means no trading.
+        private double SessionRisk()
+        {
+            double hour = Server.Time.AddHours(3).TimeOfDay.TotalHours;
+            if (hour >= 3 && hour < 6) return EarlyRisk;
+            if (hour >= 6 && hour < 14.5) return DayRisk;
+            if (hour >= 18 && hour < 22.5) return EveningRisk;
+            return 0;
+        }
+
         protected override void OnBar()
         {
             bool up = _fast.Result.Last(1) > _slow.Result.Last(1)
@@ -38,18 +54,13 @@ namespace GoldBot
                      && _fast.Result.Last(2) >= _slow.Result.Last(2);
 
             if (!up && !down) return;
-            var eat = Server.Time.AddHours(3).TimeOfDay; // East Africa Time
 
-            bool news = eat >= new System.TimeSpan(15, 30, 0)
-                      && eat <  new System.TimeSpan(18, 0, 0);
-            bool night = eat >= new System.TimeSpan(23, 0, 0)
-                       || eat <  new System.TimeSpan(2, 0, 0);
-
-            if (news || night) return;
+            double riskPercent = SessionRisk();
+            if (riskPercent == 0) return;
             if (Positions.Find(Label, SymbolName) != null) return;
 
             double slPips = _atr.Result.Last(1) * 1.5 / Symbol.PipSize;
-            double risk = Account.Balance * RiskPercent / 100;
+            double risk = Account.Balance * riskPercent / 100;
             double volume = Symbol.NormalizeVolumeInUnits(
                 risk / (slPips * Symbol.PipValue), RoundingMode.Down);
 
